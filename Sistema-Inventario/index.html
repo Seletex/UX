@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario Profesional</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #dbeafe;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #ea580c;
+            --warning-light: #ffedd5;
+            --error: #dc2626;
+            --error-light: #fee2e2;
+            --info: #0891b2;
+            --info-light: #cffafe;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            --radius-lg: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--gray-800);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Utilidades */
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+
+        /* Componentes */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius);
+            border: none;
+            font-weight: 500;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-error {
+            background: var(--error);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--gray-200);
+            color: var(--gray-700);
+        }
+
+        .btn-icon {
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+
+        .input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+        }
+
+        /* Layout */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 2rem;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+            background: var(--gray-50);
+        }
+
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid var(--gray-200);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .sidebar-nav {
+            padding: 1rem;
+            flex: 1;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 0.25rem;
+            color: var(--gray-600);
+        }
+
+        .sidebar-item:hover {
+            background: var(--gray-100);
+            color: var(--primary);
+        }
+
+        .sidebar-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid var(--gray-200);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        /* Tablas */
+        .table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th {
+            background: var(--gray-50);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-600);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .table tr:hover {
+            background: var(--gray-50);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: var(--warning-light);
+            color: var(--warning);
+        }
+
+        .badge-error {
+            background: var(--error-light);
+            color: var(--error);
+        }
+
+        .badge-info {
+            background: var(--info-light);
+            color: var(--info);
+        }
+
+        /* Modales */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--gray-200);
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+        }
+
+        /* Loading */
+        .spinner {
+            width: 2rem;
+            height: 2rem;
+            border: 2px solid var(--gray-300);
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Notificaciones */
+        .notification {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius);
+            color: white;
+            box-shadow: var(--shadow-lg);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success { background: var(--success); }
+        .notification.error { background: var(--error); }
+        .notification.warning { background: var(--warning); }
+        .notification.info { background: var(--info); }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .grid-cols-3 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+            
+            .modal {
+                margin: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notificaciones -->
+    <div id="notification" class="notification hidden">
+        <i id="notification-icon"></i>
+        <span id="notification-message"></span>
+    </div>
+
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="text-center" style="margin-bottom: 2rem;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📦</div>
+                <h1 style="color: var(--primary); margin-bottom: 0.5rem; font-size: 1.5rem;">Sistema de Inventario</h1>
+                <p style="color: var(--gray-500);">Ingresa tus credenciales para continuar</p>
+            </div>
+            
+            <form id="loginForm">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--gray-700);">Usuario</label>
+                    <input type="text" class="input" placeholder="usuario@empresa.com" required>
+                </div>
+                
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--gray-700);">Contraseña</label>
+                    <input type="password" class="input" placeholder="••••••••" required>
+                </div>
+                
+                <div style="margin-bottom: 1.5rem;">
+                    <label for="teamSelect" style="display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--gray-700);">Equipo/Placa</label>
+                    <select id="teamSelect" class="input" required title="Selecciona el equipo o placa">
+                        <option value="">Seleccionar equipo...</option>
+                        <option value="EQUIPO-001">EQUIPO-001 - Producción</option>
+                        <option value="EQUIPO-002">EQUIPO-002 - Mantenimiento</option>
+                        <option value="EQUIPO-003">EQUIPO-003 - Calidad</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">
+                    <i class="fas fa-lock-open"></i> Iniciar Sesión
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Aplicación Principal -->
+    <div id="appScreen" class="app-layout hidden">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2 style="color: var(--primary); font-size: 1.25rem;">📦 Inventario</h2>
+                <p class="text-sm" style="color: var(--gray-500); margin-top: 0.25rem;" id="currentTeam">EQUIPO-001</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="sidebar-item active" data-screen="dashboard">
+                    <i class="fas fa-chart-bar"></i> Dashboard
+                </div>
+                <div class="sidebar-item" data-screen="inventory">
+                    <i class="fas fa-boxes"></i> Inventario
+                </div>
+                <div class="sidebar-item" data-screen="reports">
+                    <i class="fas fa-file-alt"></i> Reportes
+                </div>
+                <div class="sidebar-item" data-screen="import">
+                    <i class="fas fa-file-import"></i> Importar Excel
+                </div>
+                <div class="sidebar-item" data-screen="profile">
+                    <i class="fas fa-user"></i> Mi Perfil
+                </div>
+            </nav>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="main-content">
+            <header class="header">
+                <div>
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p class="text-sm" style="color: var(--gray-500);" id="welcomeMessage">Bienvenido de vuelta, Usuario</p>
+                </div>
+                <div>
+                    <button class="btn btn-secondary" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Salir
+                    </button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- Secciones de contenido se cargarán dinámicamente -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Modales -->
+    <div id="addProductModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 style="font-size: 1.25rem;"><i class="fas fa-plus"></i> Agregar Nuevo Producto</h3>
+                <button onclick="closeModal('addProductModal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray-500);">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addProductForm">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Código *</label>
+                            <input type="text" class="input" placeholder="PROD-001" required>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Categoría *</label>
+                            <select class="input" required title="Selecciona la categoría">
+                                <option value="">Seleccionar...</option>
+                                <option value="Ferretería">Ferretería</option>
+                                <option value="Electrónica">Electrónica</option>
+                                <option value="Oficina">Oficina</option>
+                                <option value="Limpieza">Limpieza</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Nombre *</label>
+                        <input type="text" class="input" placeholder="Tornillo hexagonal M8" required>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Descripción</label>
+                        <textarea class="input" rows="3" placeholder="Descripción del producto..."></textarea>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Cantidad *</label>
+                            <input type="number" class="input" min="0" required placeholder="Cantidad" title="Ingrese la cantidad">
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Unidad</label>
+                            <select class="input" title="Selecciona la unidad">
+                                <option value="unidades">Unidades</option>
+                                <option value="metros">Metros</option>
+                                <option value="kg">Kilogramos</option>
+                                <option value="litros">Litros</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addProductModal')">Cancelar</button>
+                <button class="btn btn-success" onclick="saveProduct()">
+                    <i class="fas fa-save"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edición -->
+    <div id="editProductModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 style="font-size: 1.25rem;"><i class="fas fa-edit"></i> Editar Producto</h3>
+                <button onclick="closeModal('editProductModal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray-500);">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Formulario de edición se carga dinámicamente -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('editProductModal')">Cancelar</button>
+                <button class="btn btn-success" onclick="updateProduct()">
+                    <i class="fas fa-save"></i> Actualizar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Loading -->
+    <div id="loadingModal" class="modal-overlay hidden">
+        <div class="modal" style="max-width: 300px;">
+            <div class="modal-body text-center">
+                <div class="spinner"></div>
+                <p id="loadingMessage" style="margin-top: 1rem;">Procesando...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== BASE DE DATOS =====
+        let database = {
+            users: [
+                { id: 1, username: "admin", password: "admin123", name: "Administrador", email: "admin@empresa.com", role: "Administrador" },
+                { id: 2, username: "usuario", password: "user123", name: "Usuario General", email: "usuario@empresa.com", role: "Usuario" }
+            ],
+            products: [
+                { id: 1, code: "TORN-001", name: "Tornillo M8 x 20mm", description: "Tornillo hexagonal galvanizado", category: "Ferretería", quantity: 150, unit: "unidades", lastUpdated: "2023-09-15T10:30:00" },
+                { id: 2, code: "CABLE-002", name: "Cable UTP Cat 6", description: "Cable de red categoría 6", category: "Electrónica", quantity: 45, unit: "metros", lastUpdated: "2023-09-14T14:20:00" },
+                { id: 3, code: "PAPEL-003", name: "Papel Bond A4", description: "Papel blanco 75g para impresión", category: "Oficina", quantity: 25, unit: "paquetes", lastUpdated: "2023-09-13T09:15:00" }
+            ],
+            imports: [],
+            reports: []
+        };
+
+        // Cargar datos desde localStorage si existen
+        function loadDatabase() {
+            const savedData = localStorage.getItem('inventory_database');
+            if (savedData) {
+                database = JSON.parse(savedData);
+            }
+        }
+
+        // Guardar datos en localStorage
+        function saveDatabase() {
+            localStorage.setItem('inventory_database', JSON.stringify(database));
+        }
+
+        // ===== NOTIFICACIONES =====
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notification-icon');
+            const messageEl = document.getElementById('notification-message');
+            
+            notification.className = 'notification hidden';
+            
+            switch(type) {
+                case 'success':
+                    notification.classList.add('success');
+                    icon.className = 'fas fa-check-circle';
+                    break;
+                case 'error':
+                    notification.classList.add('error');
+                    icon.className = 'fas fa-exclamation-circle';
+                    break;
+                case 'warning':
+                    notification.classList.add('warning');
+                    icon.className = 'fas fa-exclamation-triangle';
+                    break;
+                default:
+                    notification.classList.add('info');
+                    icon.className = 'fas fa-info-circle';
+            }
+            
+            messageEl.textContent = message;
+            notification.classList.remove('hidden');
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // ===== FUNCIONES DE MODALES =====
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function showLoading(message = 'Procesando...') {
+            document.getElementById('loadingMessage').textContent = message;
+            openModal('loadingModal');
+        }
+
+        function hideLoading() {
+            closeModal('loadingModal');
+        }
+
+        // ===== AUTENTICACIÓN =====
+        function login(event) {
+            if (event) event.preventDefault();
+            
+            const username = document.querySelector('#loginForm input[type="text"]').value;
+            const password = document.querySelector('#loginForm input[type="password"]').value;
+            const team = document.querySelector('#loginForm select').value;
+            
+            if (!team) {
+                showNotification('Por favor selecciona un equipo', 'error');
+                return;
+            }
+            
+            showLoading('Verificando credenciales...');
+            
+            setTimeout(() => {
+                const user = database.users.find(u => u.username === username && u.password === password);
+                
+                if (user) {
+                    currentUser = { ...user, team };
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('appScreen').classList.remove('hidden');
+                    
+                    // Actualizar UI
+                    document.getElementById('currentTeam').textContent = team;
+                    document.getElementById('welcomeMessage').textContent = `Bienvenido, ${user.name}`;
+                    
+                    showNotification('¡Sesión iniciada correctamente!', 'success');
+                    loadDashboard();
+                } else {
+                    showNotification('Usuario o contraseña incorrectos', 'error');
+                }
+                
+                hideLoading();
+            }, 1500);
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('appScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            showNotification('Sesión cerrada correctamente', 'info');
+        }
+
+        // ===== GESTIÓN DE PRODUCTOS =====
+        function loadDashboard() {
+            showScreen('dashboard');
+        }
+
+        function showScreen(screenName) {
+            // Ocultar todos los contenidos
+            document.querySelectorAll('.content > div').forEach(div => {
+                div.classList.add('hidden');
+            });
+            
+            // Quitar activo de todos los items
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Activar el item correspondiente
+            document.querySelector(`.sidebar-item[data-screen="${screenName}"]`).classList.add('active');
+            
+            // Actualizar título
+            document.getElementById('pageTitle').textContent = {
+                dashboard: 'Dashboard',
+                inventory: 'Inventario',
+                reports: 'Reportes',
+                import: 'Importar',
+                profile: 'Perfil'
+            }[screenName];
+            
+            // Cargar contenido dinámico
+            fetch(`/templates/${screenName}.html`)
+                .then(response => response.text())
+                .then(html => {
+                    document.querySelector('.content').innerHTML = html;
+                    initScreen(screenName);
+                })
+                .catch(() => {
+                    // Fallback si no existe el template
+                    document.querySelector('.content').innerHTML = getScreenContent(screenName);
+                    initScreen(screenName);
+                });
+        }
+
+        function getScreenContent(screenName) {
+            switch(screenName) {
+                case 'dashboard':
+                    return `
+                        <div id="dashboardContent">
+                            <div class="grid grid-cols-3" style="margin-bottom: 1.5rem;">
+                                <div class="card">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <div style="background: var(--primary-light); color: var(--primary); width: 3rem; height: 3rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                                            <i class="fas fa-box"></i>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size: 1.5rem; margin-bottom: 0.25rem;">${database.products.length}</h3>
+                                            <p style="color: var(--gray-500);">Total Productos</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <div style="background: var(--success-light); color: var(--success); width: 3rem; height: 3rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                                            <i class="fas fa-arrow-up"></i>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size: 1.5rem; margin-bottom: 0.25rem;">${database.products.filter(p => p.quantity < 10).length}</h3>
+                                            <p style="color: var(--gray-500);">Stock Bajo</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card">
+                                    <div style="display: flex; align-items: center; gap: 1rem;">
+                                        <div style="background: var(--warning-light); color: var(--warning); width: 3rem; height: 3rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                                            <i class="fas fa-chart-line"></i>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size: 1.5rem; margin-bottom: 0.25rem;">${database.imports.length}</h3>
+                                            <p style="color: var(--gray-500);">Importaciones</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <h3 style="margin-bottom: 1rem; font-size: 1.25rem;">Productos Recientes</h3>
+                                <div class="table-container">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Producto</th>
+                                                <th>Categoría</th>
+                                                <th>Cantidad</th>
+                                                <th>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${database.products.slice(0, 5).map(product => `
+                                                <tr>
+                                                    <td>${product.name}</td>
+                                                    <td><span class="badge badge-info">${product.category}</span></td>
+                                                    <td>${product.quantity} ${product.unit}</td>
+                                                    <td>
+                                                        ${product.quantity < 10 ? 
+                                                            '<span class="badge badge-error">Stock Bajo</span>' : 
+                                                            '<span class="badge badge-success">Disponible</span>'
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                case 'inventory':
+                    return `
+                        <div id="inventoryContent">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <div style="display: flex; gap: 1rem; align-items: center;">
+                                    <input type="search" class="input" placeholder="🔍 Buscar productos..." style="width: 300px;">
+                                    <select class="input" style="width: 200px;">
+                                        <option value="">Todas las categorías</option>
+                                        <option value="Ferretería">Ferretería</option>
+                                        <option value="Electrónica">Electrónica</option>
+                                        <option value="Oficina">Oficina</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" onclick="openModal('addProductModal')">
+                                    <i class="fas fa-plus"></i> Agregar Producto
+                                </button>
+                            </div>
+                            
+                            <div class="table-container">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Producto</th>
+                                            <th>Categoría</th>
+                                            <th>Cantidad</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${database.products.map(product => `
+                                            <tr>
+                                                <td><code>${product.code}</code></td>
+                                                <td>
+                                                    <div style="font-weight: 600;">${product.name}</div>
+                                                    <div style="color: var(--gray-500); font-size: 0.875rem;">${product.description}</div>
+                                                </td>
+                                                <td><span class="badge badge-info">${product.category}</span></td>
+                                                <td>${product.quantity} ${product.unit}</td>
+                                                <td>
+                                                    ${product.quantity < 10 ? 
+                                                        '<span class="badge badge-error">Stock Bajo</span>' : 
+                                                        '<span class="badge badge-success">Disponible</span>'
+                                                    }
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-icon" onclick="editProduct(${product.id})" title="Editar">
+                                                        <i class="fas fa-edit" style="color: var(--gray-600);"></i>
+                                                    </button>
+                                                    <button class="btn btn-icon" onclick="deleteProduct(${product.id})" title="Eliminar">
+                                                        <i class="fas fa-trash" style="color: var(--error);"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                    
+                // Implementar otras pantallas de manera similar
+                default:
+                    return `<div class="card"><h3>Pantalla ${screenName}</h3><p>Contenido en desarrollo</p></div>`;
+            }
+        }
+
+        function initScreen(screenName) {
+            // Inicializar componentes específicos de cada pantalla
+        }
+
+        function saveProduct() {
+            showLoading('Guardando producto...');
+            
+            setTimeout(() => {
+                const form = document.getElementById('addProductForm');
+                const newProduct = {
+                    id: database.products.length + 1,
+                    code: form.querySelector('input[type="text"]').value,
+                    name: form.querySelectorAll('input[type="text"]')[1].value,
+                    description: form.querySelector('textarea').value,
+                    category: form.querySelector('select').value,
+                    quantity: parseInt(form.querySelector('input[type="number"]').value),
+                    unit: form.querySelectorAll('select')[1].value,
+                    lastUpdated: new Date().toISOString()
+                };
+                
+                database.products.push(newProduct);
+                saveDatabase();
+                
+                hideLoading();
+                closeModal('addProductModal');
+                showNotification('Producto agregado correctamente', 'success');
+                showScreen('inventory');
+            }, 1000);
+        }
+
+        function editProduct(id) {
+            const product = database.products.find(p => p.id === id);
+            if (!product) return;
+            
+            document.getElementById('editProductModal').querySelector('.modal-body').innerHTML = `
+                <form id="editProductForm">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Código *</label>
+                            <input type="text" class="input" value="${product.code}" required>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Categoría *</label>
+                            <select class="input" required>
+                                <option value="Ferretería" ${product.category === 'Ferretería' ? 'selected' : ''}>Ferretería</option>
+                                <option value="Electrónica" ${product.category === 'Electrónica' ? 'selected' : ''}>Electrónica</option>
+                                <option value="Oficina" ${product.category === 'Oficina' ? 'selected' : ''}>Oficina</option>
+                                <option value="Limpieza" ${product.category === 'Limpieza' ? 'selected' : ''}>Limpieza</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Nombre *</label>
+                        <input type="text" class="input" value="${product.name}" required>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Descripción</label>
+                        <textarea class="input" rows="3">${product.description}</textarea>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Cantidad *</label>
+                            <input type="number" class="input" value="${product.quantity}" min="0" required>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Unidad</label>
+                            <select class="input">
+                                <option value="unidades" ${product.unit === 'unidades' ? 'selected' : ''}>Unidades</option>
+                                <option value="metros" ${product.unit === 'metros' ? 'selected' : ''}>Metros</option>
+                                <option value="kg" ${product.unit === 'kg' ? 'selected' : ''}>Kilogramos</option>
+                                <option value="litros" ${product.unit === 'litros' ? 'selected' : ''}>Litros</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            `;
+            
+            openModal('editProductModal');
+            window.currentEditProductId = id;
+        }
+
+        function updateProduct() {
+            showLoading('Actualizando producto...');
+            
+            setTimeout(() => {
+                const form = document.getElementById('editProductForm');
+                const productIndex = database.products.findIndex(p => p.id === window.currentEditProductId);
+                
+                if (productIndex !== -1) {
+                    database.products[productIndex] = {
+                        ...database.products[productIndex],
+                        code: form.querySelector('input[type="text"]').value,
+                        name: form.querySelectorAll('input[type="text"]')[1].value,
+                        description: form.querySelector('textarea').value,
+                        category: form.querySelector('select').value,
+                        quantity: parseInt(form.querySelector('input[type="number"]').value),
+                        unit: form.querySelectorAll('select')[1].value,
+                        lastUpdated: new Date().toISOString()
+                    };
+                    
+                    saveDatabase();
+                    hideLoading();
+                    closeModal('editProductModal');
+                    showNotification('Producto actualizado correctamente', 'success');
+                    showScreen('inventory');
+                }
+            }, 1000);
+        }
+
+        function deleteProduct(id) {
+            if (confirm('¿Estás seguro de eliminar este producto? Esta acción no se puede deshacer.')) {
+                showLoading('Eliminando producto...');
+                
+                setTimeout(() => {
+                    database.products = database.products.filter(p => p.id !== id);
+                    saveDatabase();
+                    
+                    hideLoading();
+                    showNotification('Producto eliminado correctamente', 'success');
+                    showScreen('inventory');
+                }, 1000);
+            }
+        }
+
+        function generateReport() {
+            showLoading('Generando reporte...');
+            
+            setTimeout(() => {
+                const report = {
+                    id: Date.now(),
+                    type: 'inventory',
+                    date: new Date().toISOString(),
+                    products: database.products.length
+                };
+                
+                database.reports.push(report);
+                saveDatabase();
+                
+                hideLoading();
+                
+                // Crear y descargar reporte
+                const csvContent = "data:text/csv;charset=utf-8," 
+                    + "Código,Nombre,Categoría,Cantidad,Unidad\n"
+                    + database.products.map(p => 
+                        `"${p.code}","${p.name}","${p.category}",${p.quantity},"${p.unit}"`
+                    ).join("\n");
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `reporte_inventario_${new Date().toISOString().split('T')[0]}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                
+                showNotification('Reporte generado y descargado correctamente', 'success');
+            }, 2000);
+        }
+
+        // ===== INICIALIZACIÓN =====
+        let currentUser = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDatabase();
+            
+            // Configurar evento de login
+            document.getElementById('loginForm').addEventListener('submit', login);
+            
+            // Configurar eventos del sidebar
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const screen = this.getAttribute('data-screen');
+                    if (screen) showScreen(screen);
+                });
+            });
+            
+            // Cerrar modales al hacer clic fuera
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        closeModal(this.id);
+                    }
+                });
+            });
+            
+            // Cerrar modales con ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-overlay').forEach(modal => {
+                        if (!modal.classList.contains('hidden')) {
+                            closeModal(modal.id);
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
